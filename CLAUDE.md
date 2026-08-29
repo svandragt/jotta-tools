@@ -1,8 +1,71 @@
 # CLAUDE.md
 
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 Two tools for one problem: Jottacloud sync stops and says nothing.
 `jotta-canary` runs on a timer and alerts when uploads stop landing.
 `jotta-buddy` is the by-hand view of what jottad is doing right now.
+
+## Commands
+
+```sh
+make check          # everything: canary-check, then the jotta-buddy branches
+make check-canary   # canary only, seconds, no daemon and no network needed
+./canary-check      # the same 13 cases directly; exits non-zero on any FAIL
+make install        # copy jotta-canary to ~/.local/bin, symlink jotta-buddy, enable the timer
+make test           # send one real ntfy alert to prove the phone path works
+make status         # timer schedule and last run
+./jotta-buddy --once   # one report, exit code, no watch(1) refresh loop
+```
+
+There is no single-test flag. `canary-check` is a numbered `sh` script; to run one
+case, comment the others out or copy the `run` call. `make check` also drives two
+inline cases of its own (second-miss alert, suspend during grace) that live in the
+Makefile rather than in `canary-check` because they use the real defaults.
+
+Everything is POSIX `sh` and there is no build step, so `sh -n <file>` is the lint.
+
+## Architecture
+
+Three executables, one shared idea: **`jotta-cli` cannot tell you anything, so the
+journal is the source of truth.** See "Do not trust `jotta-cli`" below.
+
+- **`jotta-canary`** — end-to-end proof, run hourly by the systemd user timer.
+  Asks jottad for `.Sync.RootPath` (that query doubles as the liveness check),
+  writes `$root/.canary-$(hostname)`, then polls `jotta-cli ls Sync/.canary-<host>`
+  for the matching md5 until it lands or `CONFIRM_DEADLINE_SECONDS` passes.
+  Exit 0 healthy, 1 miss or liveness failure, and it only calls `notify` (ntfy)
+  after `MISSES_BEFORE_ALERT` consecutive failed runs.
+- **`jotta-buddy`** — read-only diagnosis, no state, no network beyond one
+  `jotta-cli status --json`. Two `journalctl` passes (a 30 min activity window and
+  a wider `ERRSINCE` error window), a `jq` block that emits whole `@sh` assignments,
+  then verdict rows. Exit 0 healthy, 1 daemon not running, 2 wedged, 64 bad usage.
+  Re-execs itself under `watch(1)` only when stdout is a terminal.
+- **`canary-check`** — the canary's harness. Stubs `jotta-cli`, `date`, `sleep` and
+  `curl` on `PATH` in a temp `$HOME`, so a 25-minute confirm loop runs instantly and
+  a red check cannot page anyone. The stub `ls` prints `nothing found` and exits 0,
+  exactly as the real one does.
+
+Three ideas thread through both scripts and explain most of the code:
+
+1. **No verdict on a single look.** Every jottad stall seen so far clears itself,
+   so the canary gates *every* failure path — upload miss, rootless status reply,
+   silent status socket — behind a second consecutive run (`MISSES_BEFORE_ALERT`,
+   the miss counter in `$XDG_STATE_HOME/jotta-canary/misses`). Only the advice
+   forks: persistent silence wants a restart, a persistent rootless reply does not.
+2. **A suspend is never a verdict.** Two guards, because there are two shapes.
+   `resume_blip` (called first on every failure path) reads the last kernel
+   `PM: suspend exit` and exits clean inside `RESUME_GRACE_SECONDS`. The mid-wait
+   guard compares elapsed time against *the wait this run asked for* — not against
+   the grace period — because polling to the deadline legitimately runs 25 minutes.
+3. **Generic over specific.** `jotta-buddy` never matches a known error string. It
+   filters the journal for error-ish lines, excludes known noise, splits sync from
+   backup, and ranks by *first seen* + longest line so a chronic retry loop cannot
+   hold the row forever. Adding a matcher for one message is the wrong fix; see
+   "Handling a new jottad error".
+
+`LEGENDS.md` is the same lessons as fable, one legend per assumption that got
+overturned. It is append-only; the legend-to-fault mapping lives here, not there.
 
 ## Conventions
 
