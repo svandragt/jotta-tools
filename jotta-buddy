@@ -189,7 +189,7 @@ klass='s| /.* => | PATH => |'
 # newer backup fault buried the sync fault that had actually stopped sync, exactly
 # when the sync verdict had gone red and you needed the lead. Sync is matched first
 # because the backup root is the whole home directory and contains the sync folder.
-syncpat="sync\.|\.canary-|$(printf '%s' "$root" | sed 's/[][\.*^$/]/\\&/g')"
+syncpat="sync\.|\.canary-|$(printf '%s' "$root" | sed 's/[][\.*^$+?(){}|]/\\&/g')"
 bkpat="/backup/|backup:|$HOME"
 syncerrs=''; bkerrs=''; oerrs=''
 if [ -n "$errs" ]; then

@@ -46,6 +46,12 @@ check-canary:
 check: check-canary
 	@sh -n jotta-buddy && echo "ok  syntax"
 	@./jotta-buddy --once >/dev/null && echo "ok  --once exits 0"
+	@# The sync root is interpolated into an ERE, so escaping it with a class that
+	@# includes / made grep warn "stray \\ before /" once per slash, twice a run.
+	@# Any warning on stderr means a pattern is being built wrong; assert silence.
+	@test -z "$$(./jotta-buddy --once 2>&1 >/dev/null)" && \
+		echo "ok  no warnings on stderr" || \
+		{ echo "FAIL  jotta-buddy wrote to stderr: $$(./jotta-buddy --once 2>&1 >/dev/null)"; exit 1; }
 	@test "$$(./jotta-buddy | grep -c 'jotta buddy')" = 1 && \
 		echo "ok  no terminal, one report, no watch"
 	@# A broken jq path would drop a whole subsystem silently, and a missing verdict
