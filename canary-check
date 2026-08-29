@@ -60,6 +60,18 @@ echo $((now + STUB_TICK)) >"$STUB_CLOCK"
 EOF
 
 printf '#!/bin/sh\nexit 0\n' >"$d/bin/sleep"
+
+# The real one prints "-- No entries --" on stdout when nothing matches, which is
+# what a machine with no suspend on record gives the canary. STUB_RESUME overrides
+# it with a timestamp line for the cases that want a wake.
+cat >"$d/bin/journalctl" <<'EOF'
+#!/bin/sh
+if [ -n "${STUB_RESUME:-}" ]; then
+	echo "$STUB_RESUME.000000 kernel: PM: suspend exit"
+else
+	echo "-- No entries --"
+fi
+EOF
 chmod 755 "$d/bin"/*
 
 # withhold, then any VAR=VALUE overrides
@@ -74,8 +86,15 @@ run() {
 		STUB_ALERTS="$d/alerts" STUB_CLOCK="$d/clock" STUB_TICK=0 \
 		STUB_STATUS_TRIES="$d/statustries" STUB_STATUS_FAILS=0 \
 		HOME="$d/home" XDG_STATE_HOME="$d/state" PATH="$d/bin:$PATH" \
-		LAST_RESUME="" \
 		"$@" sh "$CANARY"
+	# LAST_RESUME is deliberately NOT forced empty here. Setting it skipped the
+	# journalctl derivation, and that is exactly where the canary was broken: on a
+	# machine with no suspend on record journalctl prints "-- No entries --" on
+	# stdout, LAST_RESUME became that text, and the resume guard's arithmetic died
+	# on an unbound variable at the top of every failure path -- no miss, no alert,
+	# no output. Every case below now runs that derivation against the stub
+	# journalctl, so case 2 alone would have caught it. Cases that want a wake still
+	# override LAST_RESUME as an argument.
 }
 alerts() { cat "$d/alerts"; }
 misses() { cat "$d/state/jotta-canary/misses" 2>/dev/null || echo 0; }

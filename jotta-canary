@@ -88,7 +88,13 @@ bump_miss() {
 # wake artefact, not a stall, so exit clean: no page, no miss recorded. Returns
 # so the caller carries on when this run did not follow a suspend.
 resume_blip() {
-	[ -n "$LAST_RESUME" ] || return 0
+	# journalctl prints "-- No entries --" on stdout when nothing matches, so a
+	# machine with no suspend on record set LAST_RESUME to that text and the
+	# arithmetic below expanded "No" as a variable: unbound, set -u, dead run.
+	# Every failure path calls this first, so the canary could not page at all on
+	# such a machine -- it failed open, silently, which is the one thing it exists
+	# to prevent. Accept only digits, whatever journalctl decides to say.
+	case ${LAST_RESUME:-} in '' | *[!0-9]*) return 0 ;; esac
 	[ "$(( $(date +%s) - LAST_RESUME ))" -lt "$RESUME_GRACE_SECONDS" ] || return 0
 	echo "resumed from suspend under ${RESUME_GRACE_SECONDS}s ago, treating as a blip"
 	exit 0
