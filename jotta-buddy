@@ -77,6 +77,19 @@ sub() { printf '    %-9s %s\n' "$1" "$2"; }
 group() { printf '\n  %s%-9s%s %s\n' "$bold" "$1" "$off" "$2"; }
 secs() { [ "${1:-0}" -ge 60 ] && printf '%dm%ds' $(($1 / 60)) $(($1 % 60)) || printf '%ds' "${1:-0}"; }
 
+# A TCP socket keeps the source address it opened with. When that address goes away --
+# a resume, a VPN reconnect, an ISP prefix rotation with privacy extensions on -- nothing
+# closes the socket: no RST, no ICMP, and ss still reports it ESTAB. jottad blocks on the
+# read until its own timeout, measured at 15-16 minutes, so the symptom surfaces long
+# after the cause and blames a server that is perfectly reachable. Unlike every other
+# fault here this needs no second look: the address is gone and cannot come back.
+# $1 = source addresses in use, $2 = addresses the machine has, both newline separated.
+stale_sources() {
+	# An empty address list means ip(8) failed. Say nothing rather than call every socket dead.
+	[ -n "$2" ] || return 0
+	printf '%s\n' "$1" | sort -u | grep -vxF "$2" || true
+}
+
 # Error messages are long and the useful half -- the offending path -- is at the
 # end, so truncating to a fixed width threw away the answer. row() spends 12
 # columns on its indent and label. Under watch tput cannot see the terminal, but
@@ -115,6 +128,16 @@ if [ -z "$status" ]; then
 	exit 2
 fi
 row query "${green}responsive${off}"
+
+# Read from the kernel rather than the journal: the journal only carries this once
+# jottad's read finally times out, a quarter of an hour after the socket actually died.
+stale=$(stale_sources \
+	"$(ss -tnpH 2>/dev/null | grep -F jottad | awk '{print $4}' | sed 's/:[0-9]*$//; s/^\[//; s/\]$//')" \
+	"$(ip -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1)")
+if [ -n "$stale" ]; then
+	row sockets "${red}bound to an address this machine no longer has${off}"
+	for a in $stale; do sub dead "$a"; done
+fi
 
 # Let jq emit whole labelled assignments: SyncState and SyncWorking vanish from the JSON
 # when idle, and shell field-splitting silently shifts every value left when one is missing.
@@ -331,7 +354,11 @@ scanerr=$(printf '%s' "$errlog" |
 # never-stopped, stopped-but-inside-the-retry-window, and stopped-and-silent. To make it
 # testable, lift the decision out where a test can call it with its four timestamps.
 action=''
-if [ -n "$stopped" ] && [ "$stopped" \> "${started:-}" ] && [ "$stopped" \> "${checked:-}" ]; then
+# Ranked above the log-derived actions: those describe faults jottad may still retry
+# out of, while a socket on a departed address has no recovery path but a restart.
+[ -n "$stale" ] &&
+	action="holding a socket on a departed address -- systemctl --user restart jottad"
+if [ -z "$action" ] && [ -n "$stopped" ] && [ "$stopped" \> "${started:-}" ] && [ "$stopped" \> "${checked:-}" ]; then
 	sincestop=$(( $(date +%s) - $(date -d "$stopped" +%s 2>/dev/null || date +%s) ))
 	[ "$sincestop" -gt 300 ] &&
 		action="sync stopped $((sincestop / 60))m ago and has not restarted -- systemctl --user restart jottad"

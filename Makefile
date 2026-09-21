@@ -105,6 +105,31 @@ check: check-canary
 	run; run; \
 	test ! -e $$d/alerted || { echo "FAIL  a suspended run counted as a miss"; rm -rf $$d; exit 1; }; \
 	rm -rf $$d; echo "ok  a suspend during the grace period gives no verdict"
+	@# Extracted from jotta-buddy rather than restated: a check carrying its own copy of
+	@# the comparison keeps passing while the real one rots. The live system cannot drive
+	@# this, since reproducing it means taking an address off a working interface.
+	@d=$$(mktemp -d); sed -n '/^stale_sources()/,/^}/p' jotta-buddy >$$d/fn.sh; \
+	. $$d/fn.sh; \
+	test "$$(stale_sources "$$(printf 'fd00::1\nfd00::2')" 'fd00::2')" = 'fd00::1' || \
+		{ echo "FAIL  stale_sources missed a departed address"; rm -rf $$d; exit 1; }; \
+	test -z "$$(stale_sources 'fd00::2' "$$(printf 'fd00::1\nfd00::2')")" || \
+		{ echo "FAIL  stale_sources flagged an address the machine still has"; rm -rf $$d; exit 1; }; \
+	test -z "$$(stale_sources 'fd00::1' '')" || \
+		{ echo "FAIL  stale_sources called every socket dead when ip(8) returned nothing"; rm -rf $$d; exit 1; }; \
+	rm -rf $$d; echo "ok  stale_sources names only departed addresses"
+	@# The unit check above proves the comparison; this proves the wiring, which is the
+	@# half that regresses silently -- the action row is a priority chain, and a branch
+	@# added below this one could quietly outrank it. A stub ip(8) reporting only
+	@# loopback makes every real socket look departed without touching the interface.
+	@d=$$(mktemp -d); mkdir -p $$d/bin; \
+	printf '#!/bin/sh\necho "1: lo inet 127.0.0.1/8 scope host lo"\n' >$$d/bin/ip; \
+	chmod +x $$d/bin/ip; \
+	out=$$(PATH="$$d/bin:$$PATH" ./jotta-buddy --once 2>/dev/null); rm -rf $$d; \
+	printf '%s\n' "$$out" | grep -q '^  sockets ' || \
+		{ echo "FAIL  no sockets row when every source address is gone"; exit 1; }; \
+	printf '%s\n' "$$out" | grep -q '^  action .*departed address' || \
+		{ echo "FAIL  a departed address did not reach the action row"; exit 1; }; \
+	echo "ok  a departed address reaches both the sockets row and the action"
 
 status:
 	systemctl --user list-timers jotta-canary.timer
