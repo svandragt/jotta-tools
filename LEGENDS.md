@@ -10,6 +10,7 @@
 - [The Fourth Legend — The Riddle of the Waking Sleeper](#the-fourth-legend-the-riddle-of-the-waking-sleeper)
 - [The Fifth Legend — The Silent Warden Who Yet Lived](#the-fifth-legend-the-silent-warden-who-yet-lived)
 - [The Sixth Legend — The Two Flights of One Waking](#the-sixth-legend-the-two-flights-of-one-waking)
+- [The Seventh Legend — The Borrowed Name](#the-seventh-legend-the-borrowed-name)
 - [The Moral](#the-moral-as-the-elders-set-it-down)
 
 ---
@@ -195,6 +196,78 @@ And the bird understood at last that its sight had never been the whole of
 wisdom. It had learned every mask the Keeper's sleep could wear; now it learned
 to know the hour of its own — that there are mornings when a watchman's first
 duty is to say nothing, because nothing yet is awake enough to judge.
+
+## The Seventh Legend: The Borrowed Name
+
+Every law the bird had been given told it to wait. This is the tale of the one
+thing it must never wait for.
+
+The village kept an old and careful custom. No one crossed to the Vault under
+their own name. At the harbour each traveller was handed a **borrowed name** from
+the register, and the names were changed often and given out again to others,
+precisely so that no watcher on the far shore could learn who came and went, or
+how often, or what they carried. It cost the village nothing and it kept the
+village its own. Jottad's messengers went out under borrowed names like everyone
+else, and for years nobody gave it a thought — which is how a good custom earns
+its keep, and also how it takes its revenge.
+
+For the register was rewritten whenever the land stirred: after a waking, after a
+turn of the tides, at hours of its own choosing. The old names were struck from
+it. A messenger already abroad kept the name he had carried out. It was still
+his. It was simply no longer anyone's.
+
+Here is the cruelty of it. The far shore did not refuse him. No gate was barred,
+no horn sounded, nobody came out to tell him *that name is struck, go home*. The
+road lay open and the sea lay calm and the door before him stayed shut, and he
+waited under a name the register no longer held, for an answer no living thing
+would ever bring. A quarter of an hour he waited. Then he came back and said the
+only thing he could see to say: **"the road is gone."**
+
+And the road was not gone. Any villager could walk it that same hour. The bird
+could fly it, and did. Everything the messenger said was true of him and false of
+the world, and the village spent whole mornings searching the sea for a storm
+that had never been there.
+
+Twice over the fault hid itself. The waiting put a quarter of an hour between the
+striking of the name and the complaint, so that whatever had truly happened was
+long finished before anyone heard of it. And the complaint named the far shore,
+which was blameless, and never the register, which was not.
+
+The elders found the tell in the end, and it was nowhere near the sea. **The
+messenger carried his name on his own pass, and the register stood in the
+village, three steps from where they were standing.** Read the one against the
+other. If the name a traveller goes under is no longer on the register at home,
+then no weather across the water explains anything, and no amount of watching the
+horizon will. They found it faster still on the morning a second traveller — no
+business of the Keeper's, no cargo of his, a stranger on a wholly different
+errand — came home at the same hour saying the same impossible thing under the
+same struck name. Two men are not lied to by the sea in the same words. The fault
+was at the harbour.
+
+Then came the turn that undid a generation of the bird's teaching.
+
+For the bird, being obedient, began to say what it had always been taught to say:
+*wait a turn of the hour, look again, and cry only what fails twice.* And the
+elders stopped it. **Not this one.** Every affliction the bird had learned to
+forgive was a sleep, and a sleep ends — that is what made the waiting wise. But a
+name struck from the register does not creep back onto it while you wait. There
+is no second glance that can show you anything new, because the thing you are
+looking at was never the Keeper's condition at all. It is a fact already written
+down in the village's own hand. Wait an hour on this one and you have bought
+nothing but another hour of a road that was never going to open.
+
+So beneath the Law of the Second Sign the elders carved its single exception, and
+they took care to say what made it one: *wait upon every sleep, for a sleep may
+end. But a name that is struck is not asleep, and you may read it on our own
+register without ever crossing the water.* And they set the cure beside it, as
+the bird had long ago been taught that naming an ill without its remedy only
+moves the confusion about: a messenger under a struck name will never come home
+by himself. Wake the Keeper. Let him take fresh names for all his messengers from
+the register as it stands this morning, and send them out again.
+
+And the bird, which had spent six legends learning to hold its tongue, learned
+the harder half of the same craft — that patience spent on the one thing which
+cannot mend is not patience at all, only a slower way of being wrong.
 
 ---
 

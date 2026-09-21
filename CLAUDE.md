@@ -169,6 +169,7 @@ the only durable record.
    | IV — The Riddle of the Waking Sleeper | eyeblink rootless reply → `QUERY_ATTEMPTS`, silence vs no-root |
    | V — The Silent Warden Who Yet Lived | silence *during* the stall → both liveness omens held to a second run |
    | VI — The Two Flights of One Waking | suspend *before* the run → `RESUME_GRACE_SECONDS`, any failure within a resume window is a blip |
+   | VII — The Borrowed Name | socket on a departed source address → the one verdict that stands on a single look |
 
 ### Known faults
 
