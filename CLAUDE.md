@@ -183,6 +183,41 @@ the only durable record.
 | `error mkdir /backup/<uuid>/...` + `INVALID_ARGUMENT code: 12` | keeps cycling | every backup scan, ~hourly | that subtree only, silently | rename the local directory. Do **not** delete it: see below |
 | `Error deleting /backup/<uuid>/...` + `InvalidArgument` | keeps cycling | every backup scan | nothing, but permanently | nothing known. Reported as [jotta-cli-issues#228](https://github.com/jotta/jotta-cli-issues/issues/228) |
 | `Error syncing failed to list tree` (after `remote.cursor.get`/`GetCustomer` deadlines) | parks in `[Evaluating]` for 13-15 min, then gives up | restarts 30s later; the next full-check completes in ~45s | every upload for the duration | on its own. Do not act, and do not shorten the canary's confirm deadline below it |
+| socket bound to a departed source address | blocks, then gives up after ~15 min | none: the read waits on a socket the kernel can never deliver on | every transfer on that connection | `systemctl --user restart jottad`. `jotta-buddy` names it in the `sockets` row |
+
+### A socket outlives the address it opened with
+
+Measured on 2026-09-21. A TCP socket keeps the source address it opened with. When
+that address goes away, the kernel closes nothing: no RST, no ICMP, and `ss` still
+reports the socket `ESTAB`. jottad blocks on the read until its own timeout, about
+15 minutes, so the error arrives long after the cause and names a server that
+responds to `ping` perfectly well.
+
+Two things make it hard to recognise:
+
+- The error reads `network is unreachable`, which sounds like an outage. The network
+  is fine. Only that socket's source address is gone.
+- The delay hides the trigger. On 2026-09-21 the address went at 08:59:26 and jottad
+  complained at 09:15:47, with a 16-minute gap between them.
+
+The tell is the bracketed source address in the error. Compare it against
+`ip -6 addr show`; if it is absent, this is the fault. A second process failing on
+the same source address confirms it, and rules out the daemon you are looking at.
+
+`jotta-buddy` checks this from the kernel rather than the journal, so it reports the
+fault as soon as you look, rather than when jottad finally times out. It is the only
+verdict in either tool that stands on a single look, because a departed address
+cannot come back. Everything else here is held to a second run.
+
+Why the address goes away: IPv6 privacy extensions (RFC 8981) give the machine a
+temporary address and prefer it for outgoing connections, then replace it. A resume,
+a VPN reconnect or a router prefix change all force a new one early, so the rotation
+is not on the schedule `net.ipv6.conf.*.temp_prefered_lft` suggests. Turning privacy
+extensions off would avoid this and is not worth the trade.
+
+`sync stop` and `sync start` do not help: the connection pool sits below the sync
+layer, and the sockets keep their ports across a full stop and start. Only a daemon
+restart drops them.
 
 ### Rename a name the server rejects, never delete it
 

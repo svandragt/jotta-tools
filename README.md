@@ -423,6 +423,29 @@ to do about it beyond raising `CONFIRM_DEADLINE_SECONDS` if this machine sees it
 run longer than 25 minutes. If instead the loop never restarts, that is a wedge:
 `jotta-buddy` will name it, and `systemctl --user restart jottad` clears it.
 
+**Sync stops after a resume, a VPN reconnect or overnight, and the error says
+`network is unreachable`.** The network is fine. jottad is holding a socket
+bound to an address this machine no longer has, usually because IPv6 privacy
+extensions replaced the temporary address the connection opened with. Nothing
+closes such a socket, so jottad waits about 15 minutes before the error appears.
+
+Run `jotta-buddy`. A `sockets` row names it and the `action` row gives the fix:
+
+```sh
+systemctl --user restart jottad
+```
+
+To confirm by hand, take the bracketed source address out of the error and look
+for it among the machine's own addresses:
+
+```sh
+ip -6 addr show | grep '<the address from the error>'
+```
+
+No output means the address is gone and the socket can never recover. Restarting
+jottad is the only cure; `jotta-cli sync stop` and `sync start` do not drop the
+connection pool.
+
 **Two runs missed but sync is fine now.** The alert names how many runs missed.
 Delete `~/.local/state/jotta-canary/misses` to reset the count, or let the next
 healthy run clear it.
