@@ -19,9 +19,7 @@ make status         # timer schedule and last run
 ```
 
 There is no single-test flag. `canary-check` is a numbered `sh` script; to run one
-case, comment the others out or copy the `run` call. `make check` also drives two
-inline cases of its own (second-miss alert, suspend during grace) that live in the
-Makefile rather than in `canary-check` because they use the real defaults.
+case, comment the others out or copy the `run` call.
 
 Everything is POSIX `sh` and there is no build step, so `sh -n <file>` is the lint.
 
